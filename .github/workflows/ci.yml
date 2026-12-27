@@ -44,3 +44,5 @@ jobs:
           python train.py
           python -m unittest discover -v
           node --test
+      - name: Reproduce the paired review counts on 20 additional splits
+        run: python sensitivity.py --check

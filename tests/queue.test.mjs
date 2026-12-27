@@ -1,13 +1,33 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {audit,csv,fields,labels,matrix,orderBy,predict,scoreCases} from '../docs/core.mjs';
+import {audit,compareSplits,csv,fields,labels,matrix,orderBy,predict,scoreCases} from '../docs/core.mjs';
 
 const read = name => JSON.parse(readFileSync(new URL('../docs/'+name+'.json',import.meta.url)));
 const model = read('model');
 const cases = read('cases');
 const scored = scoreCases(model,cases);
 const ranked = orderBy(scored,'confidence');
+
+test('sensitivity counts use paired splits and include both budget endpoints',()=>{
+  const study = read('sensitivity');
+  for (const [policy,expected] of [['margin',[8,3,9]],['entropy',[4,1,15]]]) {
+    const {more,same,fewer} = compareSplits(study,78,policy);
+    assert.deepEqual([more,same,fewer],expected);
+    for (const n of [0,study.test]) assert.equal(compareSplits(study,n,policy).same,20);
+    for (let n=0;n<=study.test;n++) {
+      const result=compareSplits(study,n,policy);
+      assert.equal(result.more+result.same+result.fewer,20);
+      result.deltas.forEach((delta,i)=>{
+        const row=study.splits[i];
+        assert.equal(row.confidence[n]+delta,row[policy][n]);
+      });
+    }
+  }
+  assert.throws(()=>compareSplits(study,389,'margin'));
+  assert.throws(()=>compareSplits(study,10,'unknown'));
+  assert.throws(()=>compareSplits({...study,splits:[{}]},1,'margin'));
+});
 
 test('each neural layer replays independently of the stored labels and outputs',()=>{
   assert.equal(fields.length,27);

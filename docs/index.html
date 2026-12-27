@@ -51,6 +51,12 @@
   </div>
   <div class="summary" id="summary" aria-live="polite" aria-atomic="true"></div>
 </div>
+<details class="study" id="study">
+  <summary>Compare the same budget across 20 more splits</summary>
+  <p>Each split starts with a fresh training sample. The three rules rank the same 388 held-out cases within that split. Change the slider above to compare them at another budget.</p>
+  <div id="comparison" role="status">Loading split results.</div>
+  <p>The splits reuse records. These counts show how much results vary when the data is reshuffled. They cannot predict performance at another mill. <a href="https://github.com/mekala27-45/millcheck/blob/main/MODEL.md#split-sensitivity">Study method</a></p>
+</details>
 <div class="sectiontitle"><h2>Inspect the batch</h2><button id="download">Export ranked CSV <span aria-hidden="true">↓</span></button></div>
 <div class="inspection">
   <div class="queuebox">

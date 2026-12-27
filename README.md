@@ -25,6 +25,11 @@ an inspector would have had a chance to correct.
 | Highest entropy | 37 | 55 | 40.2% |
 | Uniform random, expected | 18.5 | 73.5 | 20.1% |
 
+**Did the smallest gap consistently beat lowest confidence?** At the same 78 slots
+on 20 additional splits, the gap rule queued more errors on eight, tied on three
+and queued fewer on nine. Open **Compare the same budget across 20 more splits**
+in the demo to check [all 389 budget settings](MODEL.md#split-sensitivity).
+
 These are retrospective results on one split. A queued mistake still needs a correct
 human review. Every example has a known fault. There are no healthy plates, so this
 model cannot detect the absence of a fault or decide whether a plate can ship.
@@ -57,6 +62,7 @@ python -m unittest discover -v
 node --test
 node make_figure.mjs --check
 python check_browser.py
+python sensitivity.py --check
 ```
 
 To regenerate both models and this figure, run `python train.py` followed by

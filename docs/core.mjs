@@ -71,6 +71,20 @@ export function matrix(rows) {
   return table;
 }
 
+// Each column is one split. Pair the two policies before counting wins.
+export function compareSplits(study, budget, policy) {
+  if (!['margin','entropy'].includes(policy) || !Number.isInteger(budget) ||
+      budget < 0 || budget > study.test) throw new Error('Invalid policy or budget.');
+  const deltas = study.splits.map(row => {
+    const n = row[policy]?.[budget], base = row.confidence?.[budget];
+    if (![n,base].every(v=>Number.isInteger(v) && v>=0 && v<=Math.min(budget,row.errors)))
+      throw new Error('Invalid split results.');
+    return n-base;
+  });
+  return {deltas, more:deltas.filter(n=>n>0).length, same:deltas.filter(n=>n===0).length,
+    fewer:deltas.filter(n=>n<0).length};
+}
+
 export function csv(rows, budget) {
   audit(rows, budget);
   const lines=['rank,source_row,review,actual,predicted,confidence,margin,entropy_bits,error,linear_label,linear_confidence'];

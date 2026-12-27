@@ -28,10 +28,10 @@ def load(path=DATA):
     return rows[:, :27], targets.argmax(axis=1)
 
 
-def split(x):
+def split(x, seed=SEED):
     """Shuffle unique measurement vectors. Never use class-sorted row numbers."""
     unique, inverse = np.unique(x, axis=0, return_inverse=True)
-    ids = np.random.default_rng(SEED).permutation(len(unique))
+    ids = np.random.default_rng(seed).permutation(len(unique))
     # Give all copies of a measurement the same assignment, independent of file order.
     rank = np.argsort(ids)[inverse.ravel()]
     n = len(ids) // 5
@@ -132,9 +132,9 @@ def metrics(z, y):
     }
 
 
-def train():
+def train(split_seed=SEED):
     x, y = load()
-    train_ids, cal, test = split(x)
+    train_ids, cal, test = split(x, split_seed)
     mean, scale = standardize(x[train_ids])
     features = (x - mean) / scale
     linear = fit(features[train_ids], y[train_ids], [])
@@ -146,7 +146,7 @@ def train():
     logits = forward(features[test], layers)[-1]
     linear_logits = forward(features[test], linear)[-1]
     model = {
-        "seed": SEED, "source_sha256": SHA256,
+        "seed": split_seed, "source_sha256": SHA256,
         "mean": mean.tolist(), "scale": scale.tolist(),
         "layers": [{"w": w.tolist(), "b": b.tolist()} for w, b in layers],
         "temperature": t,

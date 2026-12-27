@@ -48,6 +48,32 @@ need more examples before anyone can draw firm conclusions.
    the absolute gap between accuracy and mean top-class confidence in ten
    equal-width bins, weighted by each bin's sample count.
 
+## Split sensitivity
+
+The original comparison at 78 slots favored the top-two gap by three
+errors. I checked whether that ordering survived a change in the data split.
+For seeds 199 through 218, I reshuffled the distinct vectors and refit the
+standardization, models and temperatures. I held the optimizer seed at
+198. Within each split the three rules saw the same test cases, scores and
+review budget. Ties kept the shuffled input order.
+
+| Rule at 78 slots | Mean errors queued | More than lowest confidence | Same | Fewer |
+| --- | ---: | ---: | ---: | ---: |
+| Lowest confidence | 41.55 | | | |
+| Smallest top-two gap | 41.65 | 8 | 3 | 9 |
+| Highest entropy | 39.95 | 4 | 1 | 15 |
+
+The gap rule ranged from four fewer to five more errors than confidence
+on individual splits. Its mean advantage was just 0.10 errors. The test
+sets overlap, so these 20 comparisons describe sensitivity to the split.
+They do not provide 20 independent trials or a confidence interval.
+
+Run `python sensitivity.py --check` to reproduce the checked-in counts
+without touching the original weights. Each array in
+[the report](docs/sensitivity.json) holds cumulative mistakes for review
+budgets 0 through 388. The demo subtracts the confidence count from the
+alternative count within each split before tallying wins and losses.
+
 ## Limits of the replay
 
 This is one retrospective split. The dataset lacks verified production batch,
