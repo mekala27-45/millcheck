@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Simulate a steel inspection queue with a calibrated neural classifier. Compare three review policies on 388 held-out faults.">
+<meta name="theme-color" content="#132924">
+<title>Millcheck · Steel inspection lab</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to results</a>
+<header><div class="wrap top">
+<a class="brand" href="#queue"><img width="36" height="36" alt="" src="mark.svg">Millcheck</a>
+<nav aria-label="Analysis"><a href="#queue">Review queue</a><a href="#errors">Error map</a><a href="#model">Model lab</a></nav>
+<a class="source" href="https://github.com/mekala27-45/millcheck">GitHub <span aria-hidden="true">↗</span></a>
+</div></header>
+<main id="main" class="wrap">
+<div id="loading" role="status">Running the model on the held-out batch…</div>
+<noscript>Enable JavaScript to run the model or use the Python tools in the repository.</noscript>
+<div id="app" hidden>
+<section id="queue">
+<div class="intro">
+  <div class="kicker"><i></i> Steel inspection <span>/</span> Held-out replay</div>
+  <h1>Which faults need <em>a second look?</em></h1>
+  <p>Every sample has a known defect. The model got <strong id="overall"></strong> labels wrong. Choose how many cases an inspector can review and see which errors reach the queue.</p>
+</div>
+<div class="console">
+  <div class="chartbox">
+    <div class="plothead"><h2>Errors sent for review</h2><div class="legend"><span>Ranked</span><span>Random average</span></div></div>
+    <svg id="plot" role="img" viewBox="0 0 700 264" aria-label="Cumulative classification errors by review capacity"></svg>
+    <div class="plotfoot"><span>0</span><span>Cases reviewed →</span><span>388</span></div>
+    <p class="rug">Each tick marks a wrong label. Orange ticks fall outside the queue.</p>
+  </div>
+  <div class="capacity">
+    <label for="budget">Inspection budget</label>
+    <div class="count"><output for="budget" id="n"></output><span id="total"></span>
+      <button class="small" id="reset">Reset</button>
+    </div>
+    <input type="range" id="budget" min="0" max="388" value="78">
+    <div class="ends"><span>None</span><span>All</span></div>
+    <label for="strategy">Review first</label>
+    <select id="strategy">
+      <option value="confidence">Lowest confidence</option>
+      <option value="margin">Smallest gap between top two</option>
+      <option value="entropy">Highest uncertainty (entropy)</option>
+    </select>
+    <p id="policy"></p>
+  </div>
+  <div class="summary" id="summary" aria-live="polite" aria-atomic="true"></div>
+</div>
+<div class="sectiontitle"><h2>Inspect the batch</h2><button id="download">Export ranked CSV <span aria-hidden="true">↓</span></button></div>
+<div class="inspection">
+  <div class="queuebox">
+    <div class="filters">
+      <label>Show <select id="filter">
+        <option value="review">Queued cases</option><option value="caught">Queued errors</option>
+        <option value="missed">Missed errors</option><option value="all">All cases</option>
+        <optgroup label="Compare models across all cases">
+          <option value="fixed">Only network correct</option>
+          <option value="lost">Only linear correct</option>
+        </optgroup>
+      </select></label>
+      <span id="resultcount"></span>
+    </div>
+    <div id="items"></div>
+    <div class="pager"><button id="prev">← Previous</button><span id="page"></span><button id="next">Next →</button></div>
+  </div>
+  <aside id="detail" aria-label="Selected case"></aside>
+</div>
+</section>
+<section id="errors" hidden>
+<div class="intro">
+  <div class="kicker"><i></i> Steel inspection <span>/</span> Error map</div>
+  <h1>What gets <em>confused?</em></h1>
+  <p>Read across a row to see the predictions for one actual fault type. Select a count to inspect its cases. The diagonal holds correct labels.</p>
+</div>
+<div class="sectiontitle">
+  <h2 id="maptitle">Actual vs. predicted</h2>
+  <select id="region" aria-label="Which cases to include"><option value="all">All cases</option><option value="review">In the queue</option><option value="left">Outside the queue</option></select>
+</div>
+<p id="mapnote"></p>
+<div class="maparea">
+  <div class="mapwrap"><div id="matrix"></div></div>
+  <aside id="mapdetail" aria-label="Selected confusion"></aside>
+</div>
+<p class="note">Labels use readable spellings for the seven UCI classes. “Other faults” is a real class. It does not mean the model abstained.</p>
+</section>
+<section id="model" hidden>
+<div class="intro">
+  <div class="kicker"><i></i> Steel inspection <span>/</span> Model lab</div>
+  <h1>Behind <em>the prediction.</em></h1>
+  <p>The browser runs the neural network from its trained weights. Try your own measurements or compare the network with the stored predictions from a linear model.</p>
+</div>
+<div class="lab">
+  <div class="bench">
+    <h2>Held-out performance</h2><div class="mapwrap" id="metrics"></div>
+    <p id="method"></p>
+    <p>A temperature fitted to the calibration split changes confidence without changing the winning class. Lower log loss and calibration error are better. This split has no production dates or plant IDs, so it cannot estimate drift across factories.</p>
+    <a href="https://github.com/mekala27-45/millcheck/blob/main/MODEL.md">Training details and limitations ↗</a>
+  </div>
+  <div class="probe"><h2>Score a new case</h2>
+    <label for="input">27 numeric measurements in source order</label>
+    <textarea id="input" rows="5" spellcheck="false"></textarea>
+    <div class="actions"><button id="score">Run inference</button><button id="example">Load selected case</button></div>
+    <div id="prediction" aria-live="polite"></div>
+    <details><summary>Measurement order</summary><ol id="fields"></ol></details>
+    <p>Values stay in this tab. The model expects a known defect and always returns a class. An unfamiliar input can receive high confidence.</p>
+  </div>
+</div>
+</section>
+<footer>
+  <div><strong>Millcheck</strong> · Built by <a href="https://github.com/mekala27-45">Ajay Mekala</a><br>
+  Research demo. No production or safety decisions.</div>
+  <div>Source &nbsp; <a href="https://doi.org/10.24432/C5J88N">UCI Steel Plates Faults</a> · Buscema, Terzi &amp; Tastle (2010)<br>
+  Held-out subset and model outputs · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>
+</footer>
+</div>
+</main>
+</body>
+</html>
