@@ -61,7 +61,7 @@ python check_browser.py
 
 To regenerate both models and this figure, run `python train.py` followed by
 `node make_figure.mjs`. Rerun the checks to compare the fresh export. CI also
-starts the Docker image and probes the health endpoint.
+starts the Docker image and checks readiness, probabilities and the review decision.
 
 ## Data and attribution
 
