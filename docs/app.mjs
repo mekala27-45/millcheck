@@ -1,9 +1,10 @@
-import {audit, csv, fields, labels, matrix, orderBy, predict, scoreCases} from './core.mjs';
+import {audit, compareSplits, csv, fields, labels, matrix, orderBy, predict, scoreCases} from './core.mjs';
 
 const $ = id => document.getElementById(id);
 const pct = n => n == null ? '—' : (n*100).toFixed(1)+'%';
 const pageSize = 8;
 let model, source, ranked, selected, subset, stats, size, page = 0;
+let study;
 const explanations = {
   confidence: 'Review the least confident predictions first. The model sees measurements only.',
   margin: 'Prioritize close calls between the two most likely fault types.',
@@ -58,6 +59,36 @@ function refresh() {
   $('summary').innerHTML = values.map(([k,n,m])=>`<div class="stat"><b>${k}</b><strong>${n}</strong><small>${m}</small></div>`).join('');
   chart();
   filter();
+  if ($('study').open && study) showStudy();
+}
+
+function showStudy() {
+  const cards = [['margin','Smallest gap'],['entropy','Highest entropy']].map(([key,title])=>{
+    const {deltas,more,same,fewer} = compareSplits(study,size,key);
+    const grid = deltas.map((n,i)=>{
+      const label = 'Split '+study.splits[i].seed+', '+Math.abs(n)+(n<0?' fewer':n>0?' more':' difference');
+      return `<span class="${n>0?'gain':n<0?'loss':''}" title="${label}" aria-label="${label}">${n>0?'+':''}${n}</span>`;
+    }).join('');
+    return `<div><h3>${title}</h3><p><strong>More in ${more} splits</strong> · Tied in ${same} · Fewer in ${fewer}</p>
+      <div class="splits">${grid}</div></div>`;
+  });
+  $('comparison').innerHTML=`<b>Errors in ${size} review slots compared with lowest confidence</b>
+    <p>Each square shows the difference in errors queued for one split, in order from seed 199 to 218. A positive value means more mistakes reached the inspector.</p>
+    <div class="pair">${cards.join('')}</div>`;
+}
+
+async function openStudy() {
+  if (!$('study').open) return;
+  try {
+    const data = study ?? await load('sensitivity');
+    if (data.training_seed!==model.seed || data.test!==source.length || data.splits.length!==20 ||
+        !data.splits.every((s,i)=>s.seed===199+i)) throw new Error('Unexpected split data.');
+    study=data;
+    showStudy();
+  } catch {
+    study=null;
+    $('comparison').textContent='The split comparison is unavailable. Close and reopen this panel to retry.';
+  }
 }
 
 function filter() {
@@ -183,6 +214,7 @@ async function boot() {
   $('budget').max=source.length;
   $('budget').oninput=$('strategy').onchange=refresh;
   $('filter').onchange=filter;
+  $('study').ontoggle=openStudy;
   $('prev').onclick=()=>{ page--; list(); };
   $('next').onclick=()=>{ page++; list(); };
   $('reset').onclick=()=>{

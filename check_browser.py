@@ -35,9 +35,15 @@ def check_queue(page):
 
     summary = loc("#summary")
     initial = summary.text_content()
+    loc("#study summary").click()
+    expect(loc(".splits span")).to_have_count(40)
+    expect(loc("#comparison")).to_contain_text("More in 8 splits")
+    expect(loc("#comparison")).to_contain_text("Fewer in 15")
+    check_width(page)
     budget = loc("#budget")
     budget.press("Home")
     expect(budget).to_have_value("0")
+    expect(loc("#comparison")).to_contain_text("Tied in 20")
     expect(summary).not_to_have_text(initial)
     expect(loc("#items .case")).to_have_count(0)
     budget.press("End")
@@ -46,6 +52,8 @@ def check_queue(page):
     loc("#reset").click()
     expect(budget).to_have_value("78")
     expect(summary).to_have_text(initial)
+    expect(loc("#comparison")).to_contain_text("Fewer in 9")
+    loc("#study summary").click()
 
     policy = loc("#policy")
     for strategy in ("margin", "entropy"):
